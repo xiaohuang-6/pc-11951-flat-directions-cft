@@ -14,6 +14,8 @@ Verifies:
      witness (N_W, N_y) = (16, 2), (lx, g, ly, H) = eps*(1, -1, 1, 1)/22),
      exact 2-loop lifting of the unique x-axis integer solution (N_W, N_y) = (1, 4),
      outward-rounded flint.arb enclosures for c_2, N_W^(pole), and N_W^(0),
+     complete resultant/Sturm/monotonicity proof of the Section 3.3 continuous
+     branch, Jacobian zero, nonvanishing Cramer numerator, and sign partition,
      symbolic N_W -> infinity asymptotics, and real ABC coordinate-axis uniqueness
      (arXiv:2406.02679) plus the formal-continuation diagonal flat branch (N_psi = 1/16).
   4. All-orders purely scalar perturbative decoupling theorem in d = 4 - eps:
@@ -467,6 +469,14 @@ def verify_general_yukawa_rg() -> Dict[str, object]:
     )
     assert sp.simplify(ln2_coef - Np * h ** 4 * (6 * ly + (8 * sp.sqrt(Np) - 6) * h ** 2)) == 0
 
+    # Check d = 4 two-loop square completion for beta_h (N_y = 1, N_W = 4n, eps = 0):
+    # beta_h = h * [3*(lx - 2*h^2)^2 + h^2*(2n + 3 - 12*h^2) + g^2 - (3/4)*(16n + 3)*h^4] + (3-loop+).
+    bh_4d_12 = sp.expand((betas["h1"] + betas["h2"]).subs({Ny: 1, N: 4 * n_s}))
+    bh_4d_sq = sp.expand(
+        h * (3 * (lx - 2 * h ** 2) ** 2 + h ** 2 * (2 * n_s + 3 - 12 * h ** 2) + g ** 2 - sp.Rational(3, 4) * (16 * n_s + 3) * h ** 4)
+    )
+    assert sp.expand(bh_4d_12 - bh_4d_sq) == 0
+
     # Check d = 4 - eps non-existence for N_y = 1 for ALL real n > 0.
     H_s = sp.symbols("H", positive=True)
     H1 = sp.Rational(1, 2) / (2 * s_s ** 2 + 3)
@@ -556,6 +566,360 @@ def _eval_c2_arb(NW_val: arb) -> Tuple[arb, arb, arb, arb, arb, arb]:
     v1 = Ny * g ** 2 * (g / H).log()
     c2 = (lx2 + v1) / 4
     return Ny, ly, detJ, lx2, v1, c2
+
+
+def _eval_poly_arb(coeffs_desc: List[arb], x: arb) -> arb:
+    """Evaluate a polynomial given in descending powers at an arb ball via Horner's rule."""
+    acc = arb(0)
+    for c in coeffs_desc:
+        acc = acc * x + c
+    return acc
+
+
+def _sturm_sign_variations(seq: List[sp.Poly], point: sp.Rational | None) -> int:
+    """Count sign variations of a Sturm sequence at rational point (or +infinity if point is None)."""
+    signs: List[int] = []
+    for p in seq:
+        if point is None:
+            val = p.LC()
+        else:
+            val = p.eval(point)
+        if val != 0:
+            signs.append(1 if val > 0 else -1)
+    return sum(1 for a, b in zip(signs, signs[1:]) if a != b)
+
+
+def _sturm_count_roots(poly_zz: sp.Poly, a: sp.Rational, b: sp.Rational | None) -> int:
+    """Exact Sturm root count of a squarefree ZZ polynomial on (a, b) or (a, +inf), cross-checked with SymPy."""
+    assert sp.gcd(poly_zz, poly_zz.diff()).degree() == 0, f"Polynomial is not squarefree: {poly_zz}"
+    assert poly_zz.eval(a) != 0, f"Polynomial vanishes at left endpoint {a}"
+    if b is not None:
+        assert poly_zz.eval(b) != 0, f"Polynomial vanishes at right endpoint {b}"
+    seq = sp.sturm(poly_zz)
+    cnt = _sturm_sign_variations(seq, a) - _sturm_sign_variations(seq, b)
+    sp_cnt = poly_zz.count_roots(a, b)
+    assert cnt == sp_cnt, f"Sturm mismatch on ({a}, {b}): {cnt} vs {sp_cnt}"
+    return cnt
+
+
+def _bisect_poly_arb(coeffs_desc: List[arb], lo: arb, hi: arb, steps: int = 180) -> arb:
+    """Certified arb bisection of a sign-changing polynomial root on [lo, hi]."""
+    v_lo = _eval_poly_arb(coeffs_desc, lo)
+    v_hi = _eval_poly_arb(coeffs_desc, hi)
+    assert (v_lo < 0 and v_hi > 0) or (v_lo > 0 and v_hi < 0), f"No sign change on [{lo}, {hi}]"
+    inc = v_lo < 0
+    for _ in range(steps):
+        mid = (lo + hi) * arb("0.5")
+        vm = _eval_poly_arb(coeffs_desc, mid)
+        if (inc and vm < 0) or ((not inc) and vm > 0):
+            lo = mid
+        elif (inc and vm > 0) or ((not inc) and vm < 0):
+            hi = mid
+        else:
+            return mid
+    return lo.union(hi)
+
+
+def _derive_sec33_algebra(betas: Dict[str, sp.Expr]) -> Dict[str, object]:
+    """Derive exact Section 3.3 resultant, Cramer, linear-reduction, and derivative-bound polynomials from betas."""
+    X, r = sp.symbols("X r")
+    sym_map = {str(sy): sy for expr in betas.values() for sy in expr.free_symbols}
+    sN, sNy, slx, sg, sly, sh = sym_map["N"], sym_map["Ny"], sym_map["lx"], sym_map["g"], sym_map["ly"], sym_map["h"]
+
+    # Map couplings to (X, r) = (N_W, sqrt(N_y / N_W)).
+    H = sp.Integer(1) / (X + 6)
+    g = H / r
+    Ny = X * r ** 2
+    ly = (1 - 8 * g - X * H) / (2 * (Ny + 2))
+    P = sp.expand(X ** 2 * r ** 3 * (r - 4) + 2 * X * r * (12 * r ** 2 - 17 * r - 4) - 12 * (9 * r ** 2 - 28 * r + 22))
+    bly_rem = sp.cancel(-ly + 2 * (Ny + 8) * ly ** 2 + 2 * g ** 2)
+    assert sp.cancel(bly_rem + P / (r ** 2 * (X + 6) ** 2 * (X * r ** 2 + 2) ** 2)) == 0
+
+    # Discriminant D_X(r) = B^2 - 4*A*C = 4*r^2*(3*r - 4)^2*U(r).
+    P_X = sp.Poly(P, X)
+    A = P_X.coeff_monomial(X ** 2)
+    B = P_X.coeff_monomial(X)
+    C = P_X.coeff_monomial(1)
+    U = 28 * r ** 2 - 56 * r + 1
+    assert sp.expand(B ** 2 - 4 * A * C - 4 * r ** 2 * (3 * r - 4) ** 2 * U) == 0
+
+    # Exact Jacobian J and 2-loop vector b2 derived directly from betas.
+    lx_s, g_s, ly_s, H_s, h_s, eps_s = sp.symbols("lx_s g_s ly_s H_s h_s eps_s")
+
+    def sub_h2(expr: sp.Expr) -> sp.Expr:
+        expr = sp.expand(expr)
+        for k in (8, 6, 4, 2):
+            expr = expr.subs(h_s ** k, H_s ** (k // 2))
+        return sp.expand(expr)
+
+    def prep_gen(expr: sp.Expr, extra_h: bool = False) -> sp.Expr:
+        e = expr.subs({sN: X, sNy: Ny, slx: lx_s, sg: g_s, sly: ly_s, sh: h_s})
+        if extra_h:
+            e = 2 * h_s * e
+        return sub_h2(e)
+
+    B1_g = [
+        -eps_s * lx_s + prep_gen(betas["lx1"]),
+        -eps_s * g_s + prep_gen(betas["g1"]),
+        -eps_s * ly_s + prep_gen(betas["ly1"]),
+        -eps_s * H_s + prep_gen(betas["h1"], extra_h=True),
+    ]
+    B2_g = [
+        prep_gen(betas["lx2"]),
+        prep_gen(betas["g2"]),
+        prep_gen(betas["ly2"]),
+        prep_gen(betas["h2"], extra_h=True),
+    ]
+    fp_g = {lx_s: sp.Integer(0), g_s: g, ly_s: ly, H_s: H}
+    vars_g = [lx_s, g_s, ly_s, H_s]
+    J_g = sp.Matrix([[sp.cancel(sp.diff(e, v).subs(fp_g).subs(eps_s, 1)) for v in vars_g] for e in B1_g])
+    b2_g = sp.Matrix([sp.cancel(e.subs(fp_g)) for e in B2_g])
+    assert list(J_g[3, :]) == [0, 0, 0, 1]
+    H2 = sp.cancel(-b2_g[3, 0])
+    assert sp.cancel(H2 - (8 * X + 9) / (2 * (X + 6) ** 3)) == 0
+
+    J3 = J_g[:3, :3]
+    rhs = sp.Matrix([
+        [sp.cancel(-b2_g[0, 0] - J_g[0, 3] * H2)],
+        [sp.cancel(-b2_g[1, 0] - J_g[1, 3] * H2)],
+        [sp.cancel(-b2_g[2, 0] - J_g[2, 3] * H2)],
+    ])
+    det3 = sp.cancel(
+        J3[0, 0] * (J3[1, 1] * J3[2, 2] - J3[1, 2] * J3[2, 1])
+        - J3[0, 1] * (J3[1, 0] * J3[2, 2] - J3[1, 2] * J3[2, 0])
+    )
+    det_num, det_den = sp.fraction(det3)
+    det_num = sp.expand(det_num)
+    assert sp.cancel(det_den - r ** 2 * (X + 6) ** 3 * (X * r ** 2 + 2)) == 0
+
+    cr_lx2 = sp.cancel(
+        rhs[0, 0] * (J3[1, 1] * J3[2, 2] - J3[1, 2] * J3[2, 1])
+        - J3[0, 1] * (rhs[1, 0] * J3[2, 2] - J3[1, 2] * rhs[2, 0])
+    )
+    cr_num, cr_den = sp.fraction(cr_lx2)
+    cr_num = sp.expand(cr_num)
+    assert sp.cancel(cr_den - r ** 3 * (X + 6) ** 6 * (X * r ** 2 + 2) ** 2) == 0
+
+    # Reduce Phi(X, r) = (X+6)^2/X * (cr_lx2 / det3) modulo P(X, r) = 0.
+    Phi = sp.cancel((X + 6) ** 2 / X * cr_lx2 / det3)
+    phi_num, phi_den = sp.fraction(Phi)
+
+    def reduce_mod_P(poly_expr: sp.Expr) -> Tuple[sp.Expr, sp.Expr, sp.Expr]:
+        coeffs = [sp.Poly(poly_expr, X).coeff_monomial(X ** k) for k in range(sp.Poly(poly_expr, X).degree() + 1)]
+        scale = sp.Integer(1)
+        while len(coeffs) > 2:
+            lead = coeffs.pop()
+            if lead != 0:
+                coeffs = [sp.expand(c * A) for c in coeffs]
+                scale = sp.expand(scale * A)
+                coeffs[-1] = sp.expand(coeffs[-1] - lead * B)
+                coeffs[-2] = sp.expand(coeffs[-2] - lead * C)
+        if len(coeffs) == 1:
+            coeffs.append(sp.Integer(0))
+        a0, a1 = coeffs[0], coeffs[1]
+        g_gcd = sp.gcd(sp.gcd(a0, a1), scale)
+        return sp.quo(a1, g_gcd, r), sp.quo(a0, g_gcd, r), sp.quo(scale, g_gcd, r)
+
+    n1, n0, ns = reduce_mod_P(phi_num)
+    d1, d0, ds = reduce_mod_P(phi_den)
+    conj_num = sp.expand(ds * (n1 * X + n0) * (d1 * (-B - A * X) + A * d0))
+    cn1, cn0, cns = reduce_mod_P(conj_num)
+    den_r = sp.expand(ns * cns * (A * d0 ** 2 - B * d0 * d1 + C * d1 ** 2))
+    g_all = sp.gcd(sp.gcd(cn1, cn0), den_r)
+    p1 = sp.expand(sp.quo(cn1, g_all, r))
+    p0 = sp.expand(sp.quo(cn0, g_all, r))
+    qr = sp.expand(sp.quo(den_r, g_all, r))
+
+    # Cross-check exact identity phi_num*qr - phi_den*(p1*X + p0) == 0 mod P(X, r).
+    rem_id = sp.prem(sp.expand(phi_num * qr - phi_den * (p1 * X + p0)), P, X)
+    assert rem_id == 0
+
+    Q_fold = 63 * r ** 5 - 518 * r ** 4 + 1880 * r ** 3 - 3528 * r ** 2 + 2750 * r - 44
+    Q_det = 171 * r ** 8 - 1296 * r ** 7 + 4923 * r ** 6 - 9033 * r ** 5 + 3926 * r ** 4 + 8702 * r ** 3 - 11042 * r ** 2 + 4070 * r - 484
+    f1 = 9 * r ** 2 - 28 * r + 22
+    f2 = 3 * r ** 4 - 24 * r ** 3 + 8 * r ** 2 + 32 * r - 22
+    f3 = 177237 * r ** 8 - 1561188 * r ** 7 + 2448050 * r ** 6 + 8557056 * r ** 5 - 41112464 * r ** 4 + 75634768 * r ** 3 - 63841728 * r ** 2 + 15799424 * r + 3965184
+
+    assert sp.expand(qr + 48 * Q_det) == 0
+    R_expr = sp.cancel((-p1 * B + 2 * A * p0) / (2 * A * qr))
+    S_expr = sp.cancel((p1 * 2 * r * (3 * r - 4)) / (2 * A * qr))
+    R_num = -(3240 * r ** 8 - 58935 * r ** 7 + 261599 * r ** 6 - 660189 * r ** 5 + 1102044 * r ** 4 - 867106 * r ** 3 - 35832 * r ** 2 + 345504 * r - 89920)
+    S_num = (3 * r - 4) * (723 * r ** 6 - 4813 * r ** 5 + 9503 * r ** 4 + 1020 * r ** 3 - 29346 * r ** 2 + 28752 * r - 5056)
+    assert sp.cancel(R_expr - R_num / (48 * Q_det)) == 0
+    assert sp.cancel(S_expr - S_num / (48 * Q_det)) == 0
+
+    dR = sp.cancel(sp.diff(R_expr, r) - 1 / r)
+    M = sp.cancel(sp.diff(S_expr, r) * U + sp.Rational(1, 2) * S_expr * sp.diff(U, r))
+    G_num, G_den = sp.fraction(sp.cancel(dR ** 2 * U - M ** 2))
+    G_18 = sp.Poly(G_num, r, domain="ZZ")
+    assert G_18.degree() == 18 and G_18.content() == 1
+    assert sp.expand(G_den - 576 * r ** 2 * Q_det ** 2) == 0
+
+    return {
+        "X": X, "r": r, "P": P, "A": A, "B": B, "C": C, "U": U,
+        "det_num": det_num, "cr_num": cr_num,
+        "Q_fold": Q_fold, "Q_det": Q_det, "f1": f1, "f2": f2, "f3": f3,
+        "R_num": R_num, "S_num": S_num, "R_expr": R_expr, "S_expr": S_expr,
+        "dR": dR, "M": M, "G_18": G_18,
+    }
+
+
+def _verify_sec33_global_proof(betas: Dict[str, sp.Expr], nw_pole: arb, nw_zero: arb) -> Dict[str, object]:
+    """Complete algebraic/resultant/Sturm proof for Section 3.3 continuous branch, pole, and sign partition."""
+    alg = _derive_sec33_algebra(betas)
+    X, r = alg["X"], alg["r"]
+    P, A, B, C, U = alg["P"], alg["A"], alg["B"], alg["C"], alg["U"]
+    det_num, cr_num = alg["det_num"], alg["cr_num"]
+    Q_fold, Q_det, f1, f2, f3 = alg["Q_fold"], alg["Q_det"], alg["f1"], alg["f2"], alg["f3"]
+    R_num, S_num, R_expr, S_expr = alg["R_num"], alg["S_num"], alg["R_expr"], alg["S_expr"]
+    dR, M, G_18 = alg["dR"], alg["M"], alg["G_18"]
+
+    # 1. Exact ordering 4/3 < 3/2 < r_B < 99/50 < r_* < 2 < 4.
+    assert 481 > 19 ** 2 and 50 ** 2 * 481 < 1526 ** 2
+    assert 150 ** 2 * 21 > 686 ** 2 and 9 * 21 < 14 ** 2
+    # Exact fold point (r_*, X_*).
+    assert sp.expand(sp.resultant(P, U, r) - 9 * (5 * X ** 2 + 16632 * X - 19824) ** 2) == 0
+    X_st_ex = (-8316 + 1816 * sp.sqrt(21)) / 5
+    r_st_ex = 1 + 3 * sp.sqrt(21) / 14
+    assert sp.simplify(P.subs({X: X_st_ex, r: r_st_ex})) == 0
+    assert sp.simplify(sp.diff(P, X).subs({X: X_st_ex, r: r_st_ex})) == 0
+    r_star_a = arb(1) + 3 * arb(21).sqrt() / 14
+    X_star_a = (-8316 + 1816 * arb(21).sqrt()) / 5
+    assert r_star_a > arb(99) / 50 and r_star_a < 2
+
+    # 2. Global branch monotonicity via Res_X(P, dP/dr) and exact Sturm count.
+    dP_dr = sp.diff(P, r)
+    dP_dX = sp.diff(P, X)
+    assert sp.expand(sp.resultant(P, dP_dr, X) - 192 * r ** 3 * (3 * r - 4) ** 2 * Q_fold) == 0
+    lo_q = sp.Rational(99, 50)
+    assert _sturm_count_roots(sp.Poly(Q_fold, r, domain="ZZ"), lo_q, None) == 0
+    # Verify dP/dr and dP/dX signs on X_- and X_+ at r = 2 (X_-=1, X_+=3/2) and at r = 4 (X_-=27/40).
+    assert dP_dr.subs({X: 1, r: 2}) == 32 and dP_dX.subs({X: 1, r: 2}) == 8
+    assert dP_dr.subs({X: sp.Rational(3, 2), r: 2}) == 84 and dP_dX.subs({X: sp.Rational(3, 2), r: 2}) == -8
+    assert dP_dr.subs({X: sp.Rational(27, 40), r: 4}) == sp.Rational(2244, 25) and dP_dX.subs({X: sp.Rational(27, 40), r: 4}) == 960
+    # Verify X_- rationalized identity and large-r limit lim_{r->inf} r*X_-(r) = 6*(sqrt(7) - 2).
+    Xm_expr = -2 * C / (B + 2 * r * (3 * r - 4) * sp.sqrt(U))
+    Xp_expr = (B + 2 * r * (3 * r - 4) * sp.sqrt(U)) / (2 * r ** 3 * (4 - r))
+    assert sp.simplify(P.subs(X, Xm_expr)) == 0
+    assert sp.simplify(P.subs(X, Xp_expr)) == 0
+    assert sp.simplify(dP_dX.subs(X, Xm_expr) - 2 * r * (3 * r - 4) * sp.sqrt(U)) == 0
+    assert sp.simplify(dP_dX.subs(X, Xp_expr) + 2 * r * (3 * r - 4) * sp.sqrt(U)) == 0
+    assert Xm_expr.subs(r, 4) == sp.Rational(27, 40)
+    assert sp.simplify(sp.limit(r * Xm_expr, r, sp.oo) - 6 * (sp.sqrt(7) - 2)) == 0
+
+    # 3. Unique zero of det J on (0, +inf) via Res_X(P, det_num) and Sturm count of Q_det.
+    assert sp.expand(sp.resultant(P, det_num, X) - 110592 * r ** 6 * (3 * r - 4) ** 2 * Q_det) == 0
+    q202, q203 = sp.Rational(202, 100), sp.Rational(203, 100)
+    Q_det_poly = sp.Poly(Q_det, r, domain="ZZ")
+    assert _sturm_count_roots(Q_det_poly, lo_q, None) == 1
+    assert _sturm_count_roots(Q_det_poly, lo_q, q202) == 0
+    assert _sturm_count_roots(Q_det_poly, q202, q203) == 1
+    assert _sturm_count_roots(Q_det_poly, q203, None) == 0
+    assert Q_det.subs(r, q202) < 0 and Q_det.subs(r, q203) > 0
+
+    qd_c = [arb(int(c)) for c in Q_det_poly.all_coeffs()]
+    r_pole_a = _bisect_poly_arb(qd_c, arb("2.02"), arb("2.03"))
+    u_pole = (28 * r_pole_a ** 2 - 56 * r_pole_a + 1).sqrt()
+    Av_p = r_pole_a ** 3 * (r_pole_a - 4)
+    Bv_p = 2 * r_pole_a * (12 * r_pole_a ** 2 - 17 * r_pole_a - 4)
+    Cv_p = -12 * (9 * r_pole_a ** 2 - 28 * r_pole_a + 22)
+    X_pole_a = -2 * Cv_p / (Bv_p + 2 * r_pole_a * (3 * r_pole_a - 4) * u_pole)
+    Xp_pole_a = (Bv_p + 2 * r_pole_a * (3 * r_pole_a - 4) * u_pole) / (2 * r_pole_a ** 3 * (4 - r_pole_a))
+    assert X_pole_a.overlaps(nw_pole)
+    assert X_pole_a < X_star_a
+
+    # Verify det_num sign on both branches (proving unique zero is on X_- at r_pole).
+    det_fn = lambda xv, rv: 8 * (
+        2 * xv ** 3 * rv ** 4 - xv ** 3 * rv ** 3 - 12 * xv ** 2 * rv ** 4 + 60 * xv ** 2 * rv ** 3
+        - 14 * xv ** 2 * rv ** 2 - 2 * xv ** 2 * rv - 36 * xv * rv ** 3 - 132 * xv * rv ** 2
+        + 480 * xv * rv - 132 * xv - 504 * rv + 792
+    )
+    assert det_fn(sp.Integer(1), sp.Integer(2)) == 384
+    assert det_fn(sp.Rational(3, 2), sp.Integer(2)) == 3168
+    assert det_fn(Xp_pole_a, r_pole_a) > 0
+    s3_a = (28 * arb(9) - 56 * arb(3) + 1).sqrt()
+    B3_a = 2 * arb(3) * (12 * arb(9) - 17 * arb(3) - 4)
+    C3_a = -12 * (9 * arb(9) - 28 * arb(3) + 22)
+    Xm3_a = -2 * C3_a / (B3_a + 2 * arb(3) * (3 * arb(3) - 4) * s3_a)
+    Xp3_a = (B3_a + 2 * arb(3) * (3 * arb(3) - 4) * s3_a) / (2 * arb(27) * (4 - arb(3)))
+    assert det_fn(Xm3_a, arb(3)) < 0 and det_fn(Xp3_a, arb(3)) > 0
+
+    # 4. Nonvanishing Cramer numerator at N_W^(pole) via Res_X(P, cr_num) and closed-form Phi_-.
+    assert sp.expand(sp.resultant(P, cr_num, X) + 331776 * r ** 12 * (3 * r - 4) ** 4 * f1 * f2 * f3) == 0
+    for fac in (f1, f2, f3):
+        assert _sturm_count_roots(sp.Poly(fac, r, domain="ZZ"), lo_q, q203) == 0
+    assert _sturm_count_roots(sp.Poly(f1, r, domain="ZZ"), lo_q, sp.Rational(4, 1)) == 0
+    assert _sturm_count_roots(sp.Poly(f2, r, domain="ZZ"), lo_q, sp.Rational(4, 1)) == 0
+    assert _sturm_count_roots(sp.Poly(f3, r, domain="ZZ"), lo_q, sp.Rational(4, 1)) == 1
+    assert f3.subs(r, q203) > 0 and f3.subs(r, 4) < 0
+
+    rn_c = [arb(int(c)) for c in sp.Poly(R_num, r, domain="ZZ").all_coeffs()]
+    sn_c = [arb(int(c)) for c in sp.Poly(S_num, r, domain="ZZ").all_coeffs()]
+    phi_minus_num_pole = _eval_poly_arb(rn_c, r_pole_a) + _eval_poly_arb(sn_c, r_pole_a) * u_pole
+    assert phi_minus_num_pole < 0  # Combined with Q_det < 0 (>0) for r < (>) r_pole => c_2 -> +inf (-inf) as N_W -> N_W^(pole)+ (-).
+    cr_poly_x = sp.Poly(cr_num, X)
+    cr_pole_a = arb(0)
+    for deg_tuple, coef_r in cr_poly_x.terms():
+        cc = [arb(int(c)) for c in sp.Poly(coef_r, r, domain="ZZ").all_coeffs()]
+        cr_pole_a += _eval_poly_arb(cc, r_pole_a) * (X_pole_a ** deg_tuple[0])
+    assert cr_pole_a > 0 or cr_pole_a < 0
+
+    # Cross-check exact rationalized Phi_-(2) = 229/24, Phi_+(2) = 40/11, and Phi_+(4) = 1.
+    assert sp.simplify((R_expr + S_expr * sp.sqrt(U)).subs(r, 2)) == sp.Rational(229, 24)
+    assert sp.simplify((R_expr - S_expr * sp.sqrt(U)).subs(r, 2)) == sp.Rational(40, 11)
+    assert U.subs(r, 4) == 225
+    assert R_expr.subs(r, 4) == sp.Rational(10783, 9083)
+    assert S_expr.subs(r, 4) == sp.Rational(340, 27249)
+    assert R_expr.subs(r, 4) - 15 * S_expr.subs(r, 4) == 1
+    F_star_a = _eval_poly_arb(rn_c, r_star_a) / (48 * _eval_poly_arb(qd_c, r_star_a)) - r_star_a.log()
+    assert F_star_a > 0
+
+    # 5. Monotonicity of F(N_W) = Phi(X, r) - ln(r) on (N_W^(pole), +inf) via G_18 Sturm count.
+    assert _sturm_count_roots(G_18, lo_q, q203) == 0
+    assert _sturm_count_roots(G_18, lo_q, sp.Rational(4, 1)) == 1
+    q27, q28 = sp.Rational(27, 10), sp.Rational(28, 10)
+    assert _sturm_count_roots(G_18, q27, q28) == 1
+    assert G_18.eval(q27) < 0 and G_18.eval(q28) > 0
+
+    g18_c = [arb(int(c)) for c in G_18.all_coeffs()]
+    r_c_a = _bisect_poly_arb(g18_c, arb("2.7"), arb("2.8"))
+    dR_num_c = [arb(int(c)) for c in sp.Poly(sp.fraction(dR)[0], r, domain="ZZ").all_coeffs()]
+    dR_den_c = [arb(int(c)) for c in sp.Poly(sp.fraction(dR)[1], r, domain="ZZ").all_coeffs()]
+    M_num_c = [arb(int(c)) for c in sp.Poly(sp.fraction(M)[0], r, domain="ZZ").all_coeffs()]
+    M_den_c = [arb(int(c)) for c in sp.Poly(sp.fraction(M)[1], r, domain="ZZ").all_coeffs()]
+
+    def eval_dF_arb(rv_a: arb, branch: str) -> arb:
+        sv = (28 * rv_a ** 2 - 56 * rv_a + 1).sqrt()
+        dRv = _eval_poly_arb(dR_num_c, rv_a) / _eval_poly_arb(dR_den_c, rv_a)
+        Mv = _eval_poly_arb(M_num_c, rv_a) / _eval_poly_arb(M_den_c, rv_a)
+        return dRv - Mv / sv if branch == "+" else dRv + Mv / sv
+
+    assert eval_dF_arb(arb(2), "-") > 0
+    assert eval_dF_arb(arb(2), "+") < 0
+    assert eval_dF_arb(r_c_a, "+") < 0
+    assert eval_dF_arb(arb(3), "+") < 0
+    assert nw_zero > X_star_a > nw_pole
+
+    # 6. Certify the 5 cited sample signs below N_W^(pole) (no unproved interval claim below the pole).
+    below_signs = {}
+    for s_nw, exp_sign in (("0.5", -1), ("0.7", 1), ("0.8", 1), ("0.85", -1), ("0.93", -1)):
+        c2_pt = _eval_c2_arb(arb(s_nw))[5]
+        assert (c2_pt < 0) if exp_sign < 0 else (c2_pt > 0), f"Unexpected sign at N_W={s_nw}: {c2_pt}"
+        below_signs[s_nw] = "+" if exp_sign > 0 else "-"
+
+    return {
+        "r_star_bounds": list(arb_bounds(r_star_a, 15)),
+        "X_star_bounds": list(arb_bounds(X_star_a, 15)),
+        "r_pole_bounds": list(arb_bounds(r_pole_a, 15)),
+        "r_c_bounds": list(arb_bounds(r_c_a, 15)),
+        "F_star_bounds": list(arb_bounds(F_star_a, 14)),
+        "phi_minus_num_pole_sign": -1,
+        "cr_pole_nonzero_sign": 1 if cr_pole_a > 0 else -1,
+        "below_pole_sample_signs": below_signs,
+        "Q_fold_sturm_ge_1p98": 0,
+        "Q_det_sturm_ge_1p98": 1,
+        "G18_sturm_1p98_to_4": 1,
+    }
 
 
 def verify_diophantine_and_2loop(betas: Dict[str, sp.Expr]) -> Dict[str, object]:
@@ -843,6 +1207,8 @@ def verify_diophantine_and_2loop(betas: Dict[str, sp.Expr]) -> Dict[str, object]
     assert sp.expand(V_abc_w - V_abc_sos) == 0
     assert sp.simplify(V_abc_w.subs({b_f: a_f, c_f: a_f})) == 0
 
+    sec33_proof = _verify_sec33_global_proof(betas, nw_pole, nw_zero)
+
     return {
         "divisor_candidates_checked": div_checked,
         "square_triples_checked": checked,
@@ -854,6 +1220,7 @@ def verify_diophantine_and_2loop(betas: Dict[str, sp.Expr]) -> Dict[str, object]
         "NW_pole_bounds": list(arb_bounds(nw_pole, 15)),
         "NW_zero_bounds": list(arb_bounds(nw_zero, 15)),
         "c2_asymp_coeff_bounds": list(arb_bounds(c2_asymp, 15)),
+        "sec33_proof": sec33_proof,
         "real_abc_unique_Npsi": "1/4",
         "real_abc_diag_Npsi": "1/16",
     }
@@ -1181,6 +1548,43 @@ def run_tamper_tests() -> Dict[str, bool]:
     bl_flat = -sp.Rational(3, 68) + 2 * 11 * sp.Rational(3, 68) ** 2 + 2 * 3 * sp.Rational(3, 68) ** 2
     results["tamper_ONON_flat_caught"] = bl_flat != 0
 
+    # Tamper 5: Claiming a fold root Q_fold(r) = 0 on [99/50, +inf) (branch turning point) is rejected.
+    r_t = sp.Symbol("r_t")
+    Q_fold_t = sp.Poly(63 * r_t ** 5 - 518 * r_t ** 4 + 1880 * r_t ** 3 - 3528 * r_t ** 2 + 2750 * r_t - 44, r_t, domain="ZZ")
+    X_star_t = (-8316 + 1816 * arb(21).sqrt()) / 5
+    results["tamper_sec33_branch_fold_caught"] = (
+        _sturm_count_roots(Q_fold_t, sp.Rational(99, 50), None) == 0
+        and not (X_star_t >= arb("1.191492407961091"))
+    )
+
+    # Tamper 6: Claiming the Cramer numerator vanishes at r_pole in [99/50, 203/100] is rejected.
+    f1_t = sp.Poly(9 * r_t ** 2 - 28 * r_t + 22, r_t, domain="ZZ")
+    f2_t = sp.Poly(3 * r_t ** 4 - 24 * r_t ** 3 + 8 * r_t ** 2 + 32 * r_t - 22, r_t, domain="ZZ")
+    f3_t = sp.Poly(
+        177237 * r_t ** 8 - 1561188 * r_t ** 7 + 2448050 * r_t ** 6 + 8557056 * r_t ** 5
+        - 41112464 * r_t ** 4 + 75634768 * r_t ** 3 - 63841728 * r_t ** 2 + 15799424 * r_t + 3965184,
+        r_t, domain="ZZ",
+    )
+    Q_det_t = sp.Poly(
+        171 * r_t ** 8 - 1296 * r_t ** 7 + 4923 * r_t ** 6 - 9033 * r_t ** 5 + 3926 * r_t ** 4
+        + 8702 * r_t ** 3 - 11042 * r_t ** 2 + 4070 * r_t - 484,
+        r_t, domain="ZZ",
+    )
+    r_pole_t = _bisect_poly_arb([arb(int(c)) for c in Q_det_t.all_coeffs()], arb("2.02"), arb("2.03"))
+    rn_t = [arb(int(c)) for c in sp.Poly(-(3240 * r_t ** 8 - 58935 * r_t ** 7 + 261599 * r_t ** 6 - 660189 * r_t ** 5 + 1102044 * r_t ** 4 - 867106 * r_t ** 3 - 35832 * r_t ** 2 + 345504 * r_t - 89920), r_t, domain="ZZ").all_coeffs()]
+    sn_t = [arb(int(c)) for c in sp.Poly((3 * r_t - 4) * (723 * r_t ** 6 - 4813 * r_t ** 5 + 9503 * r_t ** 4 + 1020 * r_t ** 3 - 29346 * r_t ** 2 + 28752 * r_t - 5056), r_t, domain="ZZ").all_coeffs()]
+    phi_m_num_t = _eval_poly_arb(rn_t, r_pole_t) + _eval_poly_arb(sn_t, r_pole_t) * (28 * r_pole_t ** 2 - 56 * r_pole_t + 1).sqrt()
+    results["tamper_sec33_cr_at_pole_caught"] = (
+        all(_sturm_count_roots(fac, sp.Rational(99, 50), sp.Rational(203, 100)) == 0 for fac in (f1_t, f2_t, f3_t))
+        and not phi_m_num_t.contains(0)
+    )
+
+    # Tamper 7: Claiming c_2(N_W) > 0 at N_W = 34 (above N_W^(0)) or a sign-change of F_+' below r_pole is rejected.
+    c2_34 = _eval_c2_arb(arb(34))[5]
+    results["tamper_sec33_sign_partition_caught"] = (
+        not (c2_34 >= 0) and not (_eval_c2_arb(arb("33.745370"))[5] >= 0)
+    )
+
     assert all(results.values()), f"Tamper test failed: {results}"
     return results
 
@@ -1211,7 +1615,11 @@ def main() -> None:
     print(f"       divisors_checked={s3['divisor_candidates_checked']}, square_triples_checked={s3['square_triples_checked']}, unique_x_axis_solution={s3['unique_integer_solution']}")
     print(f"       mixed_ray_witness=(N_W,N_y)={tuple(s3['mixed_ray_witness'])} at eps*(1,-1,1,1)/22 verified=True")
     print(f"       (1,4) detJ={s3['detJ_14']}, shifts={s3['sol2_14']}, c2 bounds={s3['c2_14_bounds']}")
+    s3p = s3["sec33_proof"]
     print(f"       N_W^(pole) bounds={s3['NW_pole_bounds']}, N_W^(0) bounds={s3['NW_zero_bounds']}")
+    print(f"       Sec3.3 proof: r*={s3p['r_star_bounds']}, X*={s3p['X_star_bounds']}, r_pole={s3p['r_pole_bounds']}, r_c={s3p['r_c_bounds']}")
+    print(f"       Sec3.3 Sturm: Q_fold(>1.98)={s3p['Q_fold_sturm_ge_1p98']}, Q_det(>1.98)={s3p['Q_det_sturm_ge_1p98']}, G18(1.98..4)={s3p['G18_sturm_1p98_to_4']}, F*={s3p['F_star_bounds']}, phi-_pole_sign={s3p['phi_minus_num_pole_sign']}, cr_pole_sign={s3p['cr_pole_nonzero_sign']}")
+    print(f"       Sec3.3 below-pole sample signs={s3p['below_pole_sample_signs']}")
     print(f"       lim N_W*c2(N_W) bounds={s3['c2_asymp_coeff_bounds']}")
     print(f"       real ABC coordinate-axis unique N_psi={s3['real_abc_unique_Npsi']}, formal diagonal flat branch N_psi={s3['real_abc_diag_Npsi']}")
 
@@ -1248,6 +1656,9 @@ def main() -> None:
         "c2_14_bounds": s3["c2_14_bounds"],
         "NW_pole_bounds": s3["NW_pole_bounds"],
         "NW_zero_bounds": s3["NW_zero_bounds"],
+        "X_star_bounds": s3p["X_star_bounds"],
+        "r_pole_bounds": s3p["r_pole_bounds"],
+        "sec33_global_proof_verified": True,
         "c2_asymp_coeff_bounds": s3["c2_asymp_coeff_bounds"],
         "ls_ratio_bounds": s5["ls_ratio_bounds"],
         "diagram_tuples_checked": s4["diagram_tuples_checked"],

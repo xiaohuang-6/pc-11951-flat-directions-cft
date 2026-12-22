@@ -32,7 +32,7 @@ The archived dataset `data/audited_samples.json.gz` contains all $6 \times 2048 
    $$c_{\mathrm{ct}} = \frac{g^2}{64\pi^2}\ln\frac{g}{h^2} = \frac{g^2}{64\pi^2}\ln(2\sqrt{n}) > 0.$$
    Cancelling $V_1(x)$ requires setting the renormalized quartic coupling at $\mu = 1$ to $\lambda_x(1) = -4 c_{\mathrm{ct}} < 0$, which renders the tree-level potential unbounded below along $y = 0$. Across the entire dataset, **12,288 / 12,288** rows satisfy `counterterm` $= -c_{\mathrm{ct}} < 0$, with $c_{\mathrm{ct}}$ lying strictly inside the outward-rounded `flint.arb` interval $[1.097351449\times 10^{-9},\, 2.515657624\times 10^{-5}]$ on $k = 0$.
 
-### 2.2 Absence of a Conformal Fixed Point in $d = 4$ and in $d = 4 - \varepsilon$
+### 2.2 Absence of Weakly Coupled Conformal Fixed Points in $d = 4$ and in $d = 4 - \varepsilon$
 
 Rescaling couplings by $(4\pi)^2 = 16\pi^2$ ($\tilde\lambda_x = \lambda_x/(4\pi)^2$, $\tilde g = g/(4\pi)^2$, $\tilde\lambda_y = \lambda_y/(4\pi)^2$, $\tilde h = h/(4\pi)$, $\tilde H = \tilde h^2$) and using the general two-loop renormalization group equations of Machacek–Vaughn [10, 11, 12] and Jack–Osborn [13] (in the form tabulated in Appendix A of Fei–Giombi–Klebanov–Tarnopolsky [5]), we derive the exact one-loop and two-loop $\beta$-functions of the more general $O(N_y)$-symmetric model with $N_y$ real scalars $\vec{y} = (y_1,\dots,y_{N_y})$ and $N_W$ two-component fermion components ($N_W = 4n$ for $n$ Dirac fermions),
 $$\mathcal{L} = \frac{1}{2}(\partial x)^2 + \frac{1}{2}(\partial \vec{y})^2 + \bar\psi\slashed\partial\psi + h x\bar\psi\psi + \frac{\lambda_x}{4} x^4 + \frac{g}{2} x^2 \vec{y}^2 + \frac{\lambda_y}{4}(\vec{y}^2)^2.$$
@@ -55,7 +55,9 @@ $$\begin{aligned}
 4. Setting $\tilde\lambda_x = \tilde g = \tilde\lambda_y = \lambda, \tilde h = 0$ matches the exact $O(N_y + 1)$ two-loop $\beta$-function $-12(3N_y + 17)\lambda^3$.
 
 From these equations, for the diagnostic model ($N_y = 1$, $N_W = 4n$):
-- **No $d = 4$ CFT ($\varepsilon = 0$):** $\beta_{\tilde h}^{(1)} = (2n + 3)\tilde h^3 > 0$ strictly for all $\tilde h > 0$ and $n > 0$. Thus the model is infrared-free (not a CFT) at $\tilde h > 0$ in $d = 4$.
+- **No weakly coupled $d = 4$ fixed point with nonzero Yukawa coupling ($\varepsilon = 0$):** At $\varepsilon = 0$ and $N_y = 1$, $N_W = 4n$, the Yukawa $\beta$-function satisfies $\beta_{\tilde h}^{(1)} = (2n + 3)\tilde h^3 > 0$ strictly for all $\tilde h > 0$ and $n > 0$ (by the discrete symmetry $x \to -x$, $\tilde h \to -\tilde h$, we may take $\tilde h > 0$ without loss of generality for any $\tilde h \neq 0$). Including the two-loop contribution yields the exact algebraic identity (verified in `verify.py`)
+  $$\beta_{\tilde h}\big|_{\varepsilon=0,\,N_y=1,\,N_W=4n} = \tilde h\left[3(\tilde\lambda_x - 2\tilde h^2)^2 + \tilde g^2 + \tilde h^2\Bigl(2n + 3 - \frac{48n + 57}{4}\tilde h^2\Bigr)\right] + \text{(3-loop and higher)},$$
+  whose one- and two-loop sum is strictly positive for all real $(\tilde\lambda_x, \tilde g)$ whenever $0 < \tilde h^2 < \frac{4(2n + 3)}{48n + 57}$. Because the positive leading coefficient $(2n + 3)$ controls only a perturbative neighborhood of the Gaussian point $(\tilde\lambda_x, \tilde g, \tilde\lambda_y, \tilde h) = (0, 0, 0, 0)$ (where three-loop and higher-order terms are subleading), this excludes **weakly coupled** $d = 4$ fixed points with nonzero Yukawa coupling; the strong-coupling question remains open.
 - **No $d = 4 - \varepsilon$ one-loop $x$-axis flat-direction CFT for any real $n > 0$:** Imposing $\beta_{\tilde h}^{(1)} = \beta_{\tilde\lambda_x}^{(1)} = \beta_{\tilde g}^{(1)} = 0$ on the $x$-axis ansatz $\tilde\lambda_x = 0$, $\tilde g > 0$ (required for vacuum stability $V_0 \ge 0$ with the $x$-axis as a flat ray), and $s = \sqrt{n} > 0$ uniquely yields
   $$\tilde H_* = \frac{\varepsilon}{2(2s^2 + 3)}, \qquad \tilde g_* = \frac{s\,\varepsilon}{2s^2 + 3}, \qquad \tilde\lambda_{y*} = -\frac{8s - 3}{6(2s^2 + 3)}\,\varepsilon.$$
   For all $s > 3/8$ (in particular all integer $n \ge 1$), $\tilde\lambda_{y*} < 0$ already violates stability along $x = 0$. Moreover, substituting into $\beta_{\tilde\lambda_y}^{(1)}$ yields for **all** real $s > 0$:
@@ -68,7 +70,7 @@ On the general one-loop supertrace locus $\tilde\lambda_x = 0$, $N_y \tilde g^2 
 $$\beta_{\tilde\lambda_x}^{(2)}\Big|_{\tilde\lambda_x=0,\,N_y\tilde g^2=N_W\tilde h^4} = 16 N_W \tilde h^6\left(1 - \sqrt{\frac{N_W}{N_y}}\right).$$
 For the diagnostic model ($N_y = 1$, $N_W = 4n$), this is
 $$\beta_{\tilde\lambda_x}^{(2)}\Big|_{\tilde\lambda_x=0,\,\tilde g^2=4n\tilde h^4} = 64 n\bigl(1 - 2\sqrt{n}\bigr)\,\tilde h^6 < 0 \qquad (\forall\, n \ge 1).$$
-Furthermore, because the diagnostic model is not at a fixed point in $d = 4$, RG running of the supertrace combination generates a non-vanishing $x^4 \ln^2 x$ term at two loops governed by
+Furthermore, because the diagnostic model is not at a weakly coupled fixed point with $\tilde h \neq 0$ in $d = 4$, RG running of the supertrace combination generates a non-vanishing $x^4 \ln^2 x$ term at two loops governed by
 $$\tilde g\,\beta_{\tilde g}^{(1)} - 2N_W \tilde h^3 \beta_{\tilde h}^{(1)}\Big|_{\tilde\lambda_x=0,\,\tilde g=\sqrt{N_W}\tilde h^2} = N_W \tilde h^4\left[6\tilde\lambda_y + \bigl(8\sqrt{N_W} - 6\bigr)\tilde h^2\right] > 0$$
 for every $n \ge 1$ ($N_W = 4n \ge 4$, so $8\sqrt{N_W} - 6 \ge 10 > 0$) and every stability-admissible $\tilde\lambda_y \ge 0$; in the effective potential $V_{\mathrm{eff}}(x,0)$, the resulting $x^4\ln^2 x$ coefficient is $\frac{N_W h^4[6\lambda_y + (8\sqrt{N_W} - 6)h^2]}{2(4\pi)^4} > 0$ in untilded couplings. (Setting $\tilde\lambda_x(1) = -4\tilde c_{\mathrm{ct}} = -N_W \tilde h^4 \ln(2\sqrt{n}) < 0$ in $\beta_{\tilde\lambda_x}^{(1)}$ adds $-2N_W^2 \tilde h^6 \ln(2\sqrt{n}) + O(\tilde h^8) < 0$, which reinforces the negative $\beta_{\tilde\lambda_x}^{(2)}$ term.) Hence one-loop supertrace cancellation does not survive two-loop corrections.
 
@@ -126,18 +128,77 @@ At $(N_W, N_y) = (1, 4)$, $N_y \tilde g_1^2 = 1/49$ and $\tilde g_1/\tilde H_1 =
 $$c_2(1) = \frac{229}{4704} - \frac{\ln 2}{196} \in [0.045145507582177,\, 0.045145507582178] > 0.$$
 Thus the unique integer nonsupersymmetric $x$-axis one-loop flat direction is **strictly lifted** at two loops, stabilizing the symmetric vacuum $x = \vec{y} = 0$.
 
-### 3.3 Continuous Sign Change and Exact Large-$N_W$ Asymptotics
+### 3.3 Continuous Branch, Global Pole/Crossing Uniqueness, Sign Partition, and Exact Large-$N_W$ Asymptotics
 
-Along the continuous curve $(N_W, N_y^*(N_W))$ ($N_W > 0$, formally continuing $N_W$ and $N_y$), setting $z = 1/N_W \to 0^+$ yields the exact series verified symbolically in `verify.py`:
+Along the formal continuous continuation $(N_W, N_y) \in (0, \infty)^2$, change variables via the smooth bijection $X = N_W > 0$, $r = \sqrt{N_y/N_W} > 0$ (inverse $N_y = X r^2$). Substituting $\tilde H_1 = 1/(X + 6)$, $\tilde g_1 = 1/[r(X + 6)]$, and $\tilde\lambda_{y,1} = (1 - 8\tilde g_1 - X\tilde H_1)/[2(X r^2 + 2)]$ into $\beta_{\tilde\lambda_y}^{(1)} = -\tilde\lambda_{y,1} + 2(X r^2 + 8)\tilde\lambda_{y,1}^2 + 2\tilde g_1^2$ yields
+$$\beta_{\tilde\lambda_y}^{(1)} = -\frac{P(X, r)}{r^2(X + 6)^2(X r^2 + 2)^2}, \qquad P(X, r) = A(r) X^2 + B(r) X + C(r),$$
+with $A(r) = r^3(r - 4)$, $B(r) = 2r(12r^2 - 17r - 4)$, and $C(r) = -12(9r^2 - 28r + 22) \le -\frac{8}{3} < 0$ for all $r \in \mathbb{R}$. All symbolic identities, resultants, exact squarefree Sturm sequences (cross-checked against SymPy `Poly.count_roots`), and outward-rounded `flint.arb` enclosures below are verified in `verify.py`.
+
+**1. Global existence, uniqueness, and real-analyticity of the positive-root branch $N_y^*(N_W)$.** The discriminant of $P(X, r)$ in $X$ factors exactly as
+$$D_X(r) = B(r)^2 - 4A(r)C(r) = 4r^2(3r - 4)^2 U(r), \qquad U(r) = 28r^2 - 56r + 1 = 28(r - 1)^2 - 27.$$
+Let $r_B = \frac{17 + \sqrt{481}}{24}$ be the positive root of $12r^2 - 17r - 4 = 0$, and let $r_* = 1 + \frac{3\sqrt{21}}{14}$ be the larger root of $U(r) = 0$. Exact integer comparisons ($481 > 19^2$, $50^2 \cdot 481 < 1526^2$, $150^2 \cdot 21 > 686^2$, $9 \cdot 21 < 14^2$) establish $\frac{4}{3} < \frac{3}{2} < r_B < \frac{99}{50} < r_* < 2 < 4$, with $r_* \in [1.981980506061965,\, 1.981980506061966]$.
+- For $0 < r \le r_B$: $A(r) < 0$, $B(r) \le 0$, $C(r) < 0$, so $P(X, r) < 0$ for all $X > 0$.
+- For $r_B < r < r_*$: $3r - 4 > 0$ and $U(r) < 0$, so $D_X(r) < 0$ and no real root $X$ exists.
+- At $r = r_*$: $D_X(r_*) = 0$ gives the unique positive double root $X_* = -\frac{B(r_*)}{2A(r_*)} = \frac{-8316 + 1816\sqrt{21}}{5} \in [1.191492407961090,\, 1.191492407961091]$ (from $\mathrm{Res}_r(P, U) = 9(5X^2 + 16632X - 19824)^2$).
+- For $r > r_*$: the entire positive solution set of $P(X, r) = 0$ consists of the two branches
+  $$X_-(r) = \frac{-2C(r)}{B(r) + 2r(3r - 4)\sqrt{U(r)}} \quad (r \ge r_*), \qquad X_+(r) = \frac{B(r) + 2r(3r - 4)\sqrt{U(r)}}{2r^3(4 - r)} \quad (r \in [r_*, 4)).$$
+  (For $r \in (r_*, 4)$, $A < 0, B > 0, C < 0$ give both roots positive with $X_- < X_+$; at $r = 4$, $U(4) = 225$ and $X_-(4) = \frac{27}{40}$ is the unique root; for $r > 4$, $A > 0, B > 0, C < 0$ leave $X_-$ as the unique positive root, smoothly continuing across $r = 4$ because $B + 2r(3r - 4)\sqrt{U} > 0$ for all $r \ge r_*$.) Moreover, $\partial_X P(X_-(r), r) = +2r(3r - 4)\sqrt{U(r)} > 0$ for all $r > r_*$, and $\partial_X P(X_+(r), r) = -2r(3r - 4)\sqrt{U(r)} < 0$ for all $r \in (r_*, 4)$.
+
+Eliminating $X$ between $P$ and $\partial_r P$ gives
+$$\mathrm{Res}_X(P, \partial_r P) = 192 r^3 (3r - 4)^2 Q_{\mathrm{fold}}(r), \qquad Q_{\mathrm{fold}}(r) = 63r^5 - 518r^4 + 1880r^3 - 3528r^2 + 2750r - 44.$$
+Exact Sturm root counting shows $Q_{\mathrm{fold}}$ has **zero** real roots on $[\frac{99}{50}, +\infty) \supset [r_*, +\infty)$, so $\partial_r P$ never vanishes on either branch for $r \ge r_*$. Evaluating at $r = 2 \in (r_*, 4)$ (where $X_-(2) = 1$, $X_+(2) = 3/2$) gives $\partial_r P(1, 2) = 32 > 0$ and $\partial_r P(3/2, 2) = 84 > 0$ (and $\partial_r P(27/40, 4) = 2244/25 > 0$). By continuity, $\partial_r P > 0$ on both branches everywhere on $r \ge r_*$, so $X_-'(r) = -\partial_r P/\partial_X P < 0$ on $(r_*, +\infty)$ and $X_+'(r) = -\partial_r P/\partial_X P > 0$ on $(r_*, 4)$. Together with $X_\pm(r_*) = X_*$, $\lim_{r\to+\infty} r X_-(r) = 6(\sqrt{7} - 2)$ (hence $X_-(r) \to 0^+$), and $\lim_{r\to 4^-} X_+(r) = +\infty$, the maps $X_- : [r_*, +\infty) \to (0, X_*]$ and $X_+ : [r_*, 4) \to [X_*, +\infty)$ are continuous strictly monotone bijections (smooth on the open intervals). Consequently, for **every** real $N_W > 0$, $\beta_{\tilde\lambda_y}^{(1)} = 0$ admits a **unique** positive root $r^*(N_W) \in [r_*, +\infty)$ (and hence a unique positive root $N_y^*(N_W) = N_W r^*(N_W)^2$): $r^*(N_W) = X_-^{-1}(N_W)$ for $0 < N_W < X_*$, $r^*(X_*) = r_*$, and $r^*(N_W) = X_+^{-1}(N_W) \in (r_*, 4)$ for $N_W > X_*$. Because $\partial_r P(N_W, r^*(N_W)) > 0$ everywhere on $(0, \infty)$, $r^*(N_W)$ and $N_y^*(N_W)$ are real-analytic on all of $(0, \infty)$. Since $P(X, 0) = -264 < 0$ and $P(X, r) \to +\infty$ as $r \to +\infty$, we have $\beta_{\tilde\lambda_y}^{(1)} > 0$ for $0 < N_y < N_y^*(N_W)$ and $\beta_{\tilde\lambda_y}^{(1)} < 0$ for $N_y > N_y^*(N_W)$, rigorously justifying the bisection in `_solve_Ny_arb`.
+
+**2. Uniqueness of the Jacobian zero $N_W^{(\mathrm{pole})}$ and nonvanishing of the Cramer numerator.** Since the fourth row of $J$ is $(0, 0, 0, 1)$, we have $\tilde H_2 = -\beta_{\tilde H}^{(2)} = \frac{8X + 9}{2(X + 6)^3}$ and $\det J = \det J_{3\times 3} = \frac{\mathcal{D}_J(X, r)}{r^2(X + 6)^3(X r^2 + 2)}$, where
+$$\mathcal{D}_J(X, r) = 8(2X^3 r^4 - X^3 r^3 - 12 X^2 r^4 + 60 X^2 r^3 - 14 X^2 r^2 - 2 X^2 r - 36 X r^3 - 132 X r^2 + 480 X r - 132 X - 504 r + 792).$$
+Eliminating $X$ gives $\mathrm{Res}_X(P, \mathcal{D}_J) = 110592\, r^6 (3r - 4)^2 Q_{\mathrm{det}}(r)$, where
+$$Q_{\mathrm{det}}(r) = 171r^8 - 1296r^7 + 4923r^6 - 9033r^5 + 3926r^4 + 8702r^3 - 11042r^2 + 4070r - 484.$$
+Exact Sturm root counting shows $Q_{\mathrm{det}}$ has **exactly one** real root $r_{\mathrm{pole}}$ on $[\frac{99}{50}, +\infty)$, isolated in $[\frac{202}{100}, \frac{203}{100}]$ with $Q_{\mathrm{det}}(\frac{202}{100}) < 0 < Q_{\mathrm{det}}(\frac{203}{100})$; certified `flint.arb` bisection gives $r_{\mathrm{pole}} \in [2.022759689434755,\, 2.022759689434756]$. Checking signs on both branches:
+- On $X_+$ ($r \in [r_*, 4)$): $\mathcal{D}_J(X_+(2), 2) = 3168 > 0$, certified `arb` evaluation gives $\mathcal{D}_J(X_+(r_{\mathrm{pole}}), r_{\mathrm{pole}}) > 0$, and $\mathcal{D}_J(X_+(3), 3) > 0$; thus $\det J > 0$ for all $N_W \ge X_*$.
+- On $X_-$ ($r \in [r_*, +\infty)$): $\mathcal{D}_J(X_-(2), 2) = \mathcal{D}_J(1, 2) = 384 > 0$ and $\mathcal{D}_J(X_-(3), 3) < 0$.
+
+Therefore $\det J$ has a **unique** zero on all of $(0, \infty)$, namely $N_W^{(\mathrm{pole})} = X_-(r_{\mathrm{pole}}) < X_*$, certified both via $X_-(r_{\mathrm{pole}})$ and via direct `flint.arb` bisection to lie in
+$$N_W^{(\mathrm{pole})} \in [0.937274690404875,\, 0.937274690404876],$$
+with $\det J < 0$ for all $N_W \in (0, N_W^{(\mathrm{pole})})$ and $\det J > 0$ for all $N_W \in (N_W^{(\mathrm{pole})}, +\infty)$.
+
+By Cramer's rule on the $3 \times 3$ block, $\tilde\lambda_{x,2} = \frac{\mathcal{N}_{\mathrm{Cr}}(X, r)}{r^3(X + 6)^6(X r^2 + 2)^2 \det J}$, where the denominator factor $r^3(X + 6)^6(X r^2 + 2)^2 > 0$ on $(0, \infty)^2$. Eliminating $X$ gives
+$$\mathrm{Res}_X(P, \mathcal{N}_{\mathrm{Cr}}) = -331776\, r^{12}(3r - 4)^4 f_1(r) f_2(r) f_3(r),$$
+with $f_1 = 9r^2 - 28r + 22$, $f_2 = 3r^4 - 24r^3 + 8r^2 + 32r - 22$, and $f_3 = 177237r^8 - 1561188r^7 + 2448050r^6 + 8557056r^5 - 41112464r^4 + 75634768r^3 - 63841728r^2 + 15799424r + 3965184$. Exact Sturm root counting shows $f_1, f_2, f_3$ all have **zero** real roots on $[\frac{99}{50}, \frac{203}{100}] \ni r_{\mathrm{pole}}$ (and on $[\frac{99}{50}, 4]$, only $f_3$ has a single root, between $\frac{203}{100}$ and $4$, with $f_3(\frac{203}{100}) > 0 > f_3(4)$). Hence $\mathcal{N}_{\mathrm{Cr}}(N_W^{(\mathrm{pole})}, r_{\mathrm{pole}}) \neq 0$ strictly; certified `flint.arb` evaluation confirms $\mathcal{N}_{\mathrm{Cr}}(N_W^{(\mathrm{pole})}, r_{\mathrm{pole}}) > 0$. Since $\det J$ changes sign from negative to positive across $N_W^{(\mathrm{pole})}$ while $N_y \tilde g_1^2 \ln(\tilde g_1/\tilde H_1) = -\frac{X}{(X + 6)^2}\ln r$ is smooth, we obtain the exact pole limits
+$$\lim_{N_W \to (N_W^{(\mathrm{pole})})^+} c_2(N_W) = +\infty, \qquad \lim_{N_W \to (N_W^{(\mathrm{pole})})^-} c_2(N_W) = -\infty.$$
+
+**3. Exact monotonicity, uniqueness of $N_W^{(0)}$, and complete sign partition for $N_W > N_W^{(\mathrm{pole})}$.** Since $N_y \tilde g_1^2 = \frac{X}{(X + 6)^2}$ and $\tilde g_1/\tilde H_1 = 1/r$, we may factor out a strictly positive prefactor:
+$$c_2(N_W) = \frac{N_W}{4(N_W + 6)^2}\, F(N_W), \qquad F(N_W) := \Phi(X, r) - \ln r, \qquad \Phi(X, r) := \frac{(X + 6)^2}{X}\,\tilde\lambda_{x,2}(X, r).$$
+Reducing the rational function $\Phi(X, r)$ modulo the quadratic $P(X, r) = 0$ and substituting $X_\pm(r)$ yields the exact closed-form representations (verified symbolically in `verify.py` via exact pseudo-remainder modulo $P$)
+$$\Phi_\pm(r) = R(r) \mp S(r)\sqrt{U(r)}, \qquad R(r) = \frac{R_{\mathrm{num}}(r)}{48 Q_{\mathrm{det}}(r)}, \qquad S(r) = \frac{S_{\mathrm{num}}(r)}{48 Q_{\mathrm{det}}(r)},$$
+where
+$$\begin{aligned}
+R_{\mathrm{num}}(r) &= -(3240r^8 - 58935r^7 + 261599r^6 - 660189r^5 + 1102044r^4 - 867106r^3 - 35832r^2 + 345504r - 89920), \\
+S_{\mathrm{num}}(r) &= (3r - 4)(723r^6 - 4813r^5 + 9503r^4 + 1020r^3 - 29346r^2 + 28752r - 5056).
+\end{aligned}$$
+(Independently confirming the pole divergence, `flint.arb` gives $R_{\mathrm{num}}(r_{\mathrm{pole}}) + S_{\mathrm{num}}(r_{\mathrm{pole}})\sqrt{U(r_{\mathrm{pole}})} < 0$, while $Q_{\mathrm{det}}$ passes from negative to positive across $r_{\mathrm{pole}}$.) Differentiating $F_\pm(r) = R(r) \mp S(r)\sqrt{U(r)} - \ln r$ eliminates the logarithm completely:
+$$F_\pm'(r) = \Bigl(R'(r) - \frac{1}{r}\Bigr) \mp \frac{M(r)}{\sqrt{U(r)}}, \qquad M(r) := S'(r) U(r) + \frac{1}{2} S(r) U'(r).$$
+Thus any critical point $F_\pm'(r) = 0$ on $(r_*, 4) \setminus \{r_{\mathrm{pole}}\}$ must satisfy $G_{18}(r) = 0$, where $G_{18}(r)$ is the exact primitive squarefree degree-18 integer numerator of $(R'(r) - 1/r)^2 U(r) - M(r)^2$ (with denominator $576 r^2 Q_{\mathrm{det}}(r)^2 > 0$ on $(r_*, 4) \setminus \{r_{\mathrm{pole}}\}$):
+$$\begin{aligned}
+G_{18}(r) &= 471598848 r^{18} - 4141059552 r^{17} + 28408078647 r^{16} - 158899897098 r^{15} + 321803117388 r^{14} \\
+&\quad + 1485646859916 r^{13} - 11165278986492 r^{12} + 31595582279196 r^{11} - 48458143302884 r^{10} \\
+&\quad + 40977991574296 r^9 - 16879434029220 r^8 + 3710489585368 r^7 - 4010433101672 r^6 \\
+&\quad + 2854448308992 r^5 - 38132771840 r^4 - 75213499712 r^3 - 194503230720 r^2 - 5055452160 r + 134931456.
+\end{aligned}$$
+Exact Sturm root counting proves that $G_{18}$ has **zero** real roots on $[\frac{99}{50}, \frac{203}{100}] \supset (r_*, r_{\mathrm{pole}}]$ and **exactly one** real root $r_c$ on $[\frac{99}{50}, 4]$, isolated in $[\frac{27}{10}, \frac{28}{10}]$ (with $G_{18}(\frac{27}{10}) < 0 < G_{18}(\frac{28}{10})$); certified `flint.arb` bisection gives $r_c \in [2.722244943403223,\, 2.722244943403224]$, where certified evaluation establishes $F_+'(r_c) < 0$.
+- **On $(N_W^{(\mathrm{pole})}, X_*]$** (branch $X_-$, $r \in [r_*, r_{\mathrm{pole}})$): $F_-'$ is continuous and nonvanishing on $(r_*, r_{\mathrm{pole}})$, and $F_-'(2) > 0$, so $F_-'(r) > 0$ on all of $(r_*, r_{\mathrm{pole}})$. Since $X_-$ is strictly decreasing, $F(N_W)$ is **strictly decreasing** on $(N_W^{(\mathrm{pole})}, X_*]$, descending from $+\infty$ to $F(X_*) = R(r_*) - \ln r_* \in [3.99325951867734,\, 3.99325951867735] > 0$.
+- **On $[X_*, +\infty)$** (branch $X_+$, $r \in [r_*, 4)$): $F_+$ is continuous on all of $[r_*, 4)$ (including across $r_{\mathrm{pole}}$, since $\det J(X_+(r), r) > 0$ everywhere on $[r_*, 4)$). Since $G_{18}$ has no roots in $(r_*, r_{\mathrm{pole}})$ and $F_+'(2) < 0$, we have $F_+'(r) < 0$ on $(r_*, r_{\mathrm{pole}})$. Since $r_c$ is the only root of $G_{18}$ in $(r_{\mathrm{pole}}, 4)$, $F_+'(r_c) < 0$, and $F_+'(3) < 0$, we have $F_+'(r) < 0$ on $(r_{\mathrm{pole}}, 4)$ as well. By the Mean Value Theorem on $[r_*, r_{\mathrm{pole}}]$ and $[r_{\mathrm{pole}}, 4)$, $F_+(r)$ is **strictly decreasing** on all of $[r_*, 4)$. Since $X_+$ is strictly increasing, $F(N_W)$ is **strictly decreasing** on $[X_*, +\infty)$, descending from $F(X_*) > 0$ to $\lim_{r\to 4^-} F_+(r) = R(4) - 15 S(4) - \ln 4 = \frac{10783}{9083} - 15\cdot\frac{340}{27249} - 2\ln 2 = 1 - 2\ln 2 < 0$.
+
+Combining both segments at $X_*$, $F(N_W)$ is continuous and **strictly decreasing** on all of $(N_W^{(\mathrm{pole})}, +\infty)$ from $+\infty$ to $1 - 2\ln 2 < 0$. Therefore $c_2(N_W) = 0$ has a **unique** zero $N_W^{(0)}$ on $(N_W^{(\mathrm{pole})}, +\infty)$, bracketed by certified `flint.arb` bisection to
+$$N_W^{(0)} \in [33.745369535474939,\, 33.745369535474940],$$
+establishing the exact global sign partition above the Jacobian zero:
+$$c_2(N_W) > 0 \quad \forall\, N_W \in \bigl(N_W^{(\mathrm{pole})},\, N_W^{(0)}\bigr), \qquad c_2(N_W) < 0 \quad \forall\, N_W \in \bigl(N_W^{(0)},\, +\infty\bigr).$$
+(Below $N_W^{(\mathrm{pole})}$, certified point evaluations of $c_2(N_W)$ show additional sign changes—negative at $N_W = 0.5$, positive at $N_W = 0.7$ and $0.8$, and negative at $N_W = 0.85$ and $0.93$; no global sign-partition claim is made for $N_W < N_W^{(\mathrm{pole})}$.)
+
+**4. Exact large-$N_W$ asymptotics.** Setting $z = 1/N_W \to 0^+$ yields the exact series verified symbolically in `verify.py`:
 $$N_y^*(N_W) = 16 N_W - 120 + \frac{591}{N_W} + O(N_W^{-2}),$$
 $$\tilde\lambda_{x,2} = z - 2z^2 + O(z^3), \qquad \tilde g_2 = -\frac{z}{16} + \frac{33 z^2}{64} + O(z^3), \qquad \tilde\lambda_{y,2} = -\frac{3z^2}{16} + \frac{7z^3}{32} + O(z^4), \qquad \tilde H_2 = 4z^2 - \frac{135z^3}{2} + O(z^4),$$
 and $N_y \tilde g_1^2 \ln(\tilde g_1/\tilde H_1) = -z\ln 4 + O(z^2)$. Consequently,
 $$c_2(N_W) = \frac{1 - 2\ln 2}{4 N_W} + O(N_W^{-2}), \qquad \frac{1 - 2\ln 2}{4} \in [-0.096573590279973,\, -0.096573590279972] < 0.$$
-(Note that $\tilde g_1 = \frac{z}{4} + O(z^2)$ and $\tilde\lambda_{y,1} = \frac{z^2}{8} - \frac{z^3}{16} + O(z^4)$, so $\tilde g_2/\tilde g_1 = -\frac{1}{4} + \frac{3}{2}z + O(z^2) \to -\frac{1}{4}$ and $\tilde\lambda_{y,2}/\tilde\lambda_{y,1} = -\frac{3}{2} + z + O(z^2) \to -\frac{3}{2}$ remain $O(1)$ as $N_W \to \infty$; hence perturbative control uniformly requires $\varepsilon \ll 1$.) Certified `flint.arb` bisection establishes a sign change of $\det J$ on the bracketed interval
-$$N_W^{(\mathrm{pole})} \in [0.937274690404875,\, 0.937274690404876]$$
-and a sign change of $c_2(N_W)$ (separating origin stabilization $c_2 > 0$ from runaway instability $c_2 < 0$ for $N_W > N_W^{(\mathrm{pole})}$) on the bracketed interval
-$$N_W^{(0)} \in [33.745369535474939,\, 33.745369535474940].$$
-(Below $N_W^{(\mathrm{pole})}$, $c_2(N_W)$ also exhibits additional sign changes—being negative at $N_W = 0.5$, positive at $N_W = 0.7$–$0.8$, and negative on $N_W \in [0.85, 0.93]$ approaching the pole—so uniqueness is asserted only on the bracketed intervals above.)
+(Note that $\tilde g_1 = \frac{z}{4} + O(z^2)$ and $\tilde\lambda_{y,1} = \frac{z^2}{8} - \frac{z^3}{16} + O(z^4)$, so $\tilde g_2/\tilde g_1 = -\frac{1}{4} + \frac{3}{2}z + O(z^2) \to -\frac{1}{4}$ and $\tilde\lambda_{y,2}/\tilde\lambda_{y,1} = -\frac{3}{2} + z + O(z^2) \to -\frac{3}{2}$ remain $O(1)$ as $N_W \to \infty$; hence perturbative control uniformly requires $\varepsilon \ll 1$.)
 
 ### 3.4 Coordinate-Axis Uniqueness and Diagonal Flat Branch in the Generalized Real $ABC$ Family
 
