@@ -8,20 +8,21 @@
        b_lx2(solve locus)=64*n*(1 - 2*sqrt(n))*h^6
        ln^2(x) coef=N*h^4*(6*ly + (8*sqrt(N) - 6)*h^2)
        N_y=1 P1_min bounds=['0.120268012919', '0.120268012920'] at s_min bounds=['0.292649261768', '0.292649261769']
-[PASS] Section 3 (O(N_y) Diophantine classification + (1,4) 2-loop lifting + real ABC):
-       divisors_checked=10, square_triples_checked=589, unique_solution=(1, 4)
+[PASS] Section 3 (O(N_y) x-axis Diophantine classification + mixed-ray witness + (1,4) 2-loop lifting + real ABC):
+       divisors_checked=10, square_triples_checked=589, unique_x_axis_solution=(1, 4)
+       mixed_ray_witness=(N_W,N_y)=(16, 2) at eps*(1,-1,1,1)/22 verified=True
        (1,4) detJ=16/343, shifts=['229/1176', '7487/65856', '-12829/98784', '17/686'], c2 bounds=['0.045145507582177', '0.045145507582178']
        N_W^(pole) bounds=['0.937274690404875', '0.937274690404876'], N_W^(0) bounds=['33.745369535474939', '33.745369535474940']
        lim N_W*c2(N_W) bounds=['-0.096573590279973', '-0.096573590279972']
-       real ABC unique N_psi=1/4
+       real ABC coordinate-axis unique N_psi=1/4, formal diagonal flat branch N_psi=1/16
 [PASS] Section 4 (All-orders purely scalar decoupling theorem):
        diagram_tuples_checked=147732, n3_tensor_cases=[(1, 1), (2, 2), (2, 3), (3, 5)]
-[PASS] Section 5 (Gauge-scalar 1-loop decoupling + Litim-Sannino d=4 UV CFT):
+[PASS] Section 5 (Gauge-scalar 1-loop decoupling + Litim-Sannino check of arXiv:1501.03061 Sec. 3.2):
        QED/SM/singlet/Weyl checks=True/True/True
        LS ah1/eps=['0.19978060649014', '0.19978060649015'], av1/eps=['-0.13725019708060', '-0.13725019708059']
        LS (ah1+av1)/eps=['0.06253040940954', '0.06253040940955'], ratio=['0.31299539283674', '0.31299539283675']
-[PASS] Section 6 (Exact finite-N O(N)xO(N) biconical fixed point):
-       l11_large_N/(16pi^2 eps)=1/2, lambda'/lambda=4
+[PASS] Section 6 (Exact finite-N O(N)xO(N) biconical lifting; OS Eq. (5.100) n=2 check):
+       os_eq_5_100_n2_verified=True, l11_large_N/(16pi^2 eps)=1/2, lambda'/lambda=4
        polar_ratio=3/(N - 2), cartesian_ratio=3/(N - 1)
 [PASS] Tamper tests: {'tamper_c2_bound_caught': True, 'tamper_diophantine_caught': True, 'tamper_real_abc_caught': True, 'tamper_ONON_flat_caught': True}
-SUMMARY_JSON {"NW_pole_bounds": ["0.937274690404875", "0.937274690404876"], "NW_zero_bounds": ["33.745369535474939", "33.745369535474940"], "audited_rows": 12288, "c2_14_bounds": ["0.045145507582177", "0.045145507582178"], "c2_asymp_coeff_bounds": ["-0.096573590279973", "-0.096573590279972"], "claim_type": "partial_result", "diagram_tuples_checked": 147732, "ls_ratio_bounds": ["0.31299539283674", "0.31299539283675"], "neg_counterterm_rows": 12288, "on_locus_abs_ct_bounds": ["1.097351449e-9", "2.515657624e-5"], "on_locus_res_bounds": ["1.185e-20", "3.609e-16"], "problem": "PC-011951", "status": "PASS", "tamper_tests_passed": 4, "tamper_tests_total": 4, "unique_integer_1loop_flat_fp": [1, 4]}
+SUMMARY_JSON {"NW_pole_bounds": ["0.937274690404875", "0.937274690404876"], "NW_zero_bounds": ["33.745369535474939", "33.745369535474940"], "audited_rows": 12288, "c2_14_bounds": ["0.045145507582177", "0.045145507582178"], "c2_asymp_coeff_bounds": ["-0.096573590279973", "-0.096573590279972"], "claim_type": "partial_result", "diagram_tuples_checked": 147732, "ls_ratio_bounds": ["0.31299539283674", "0.31299539283675"], "mixed_ray_witness": [16, 2], "neg_counterterm_rows": 12288, "on_locus_abs_ct_bounds": ["1.097351449e-9", "2.515657624e-5"], "on_locus_res_bounds": ["1.185e-20", "3.609e-16"], "os_eq_5_100_n2_verified": true, "problem": "PC-011951", "real_abc_diag_Npsi": "1/16", "status": "PASS", "tamper_tests_passed": 4, "tamper_tests_total": 4, "unique_integer_1loop_flat_fp": [1, 4]}

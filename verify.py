@@ -7,21 +7,26 @@ Verifies:
   2. Exact symbolic derivation (SymPy) of 1-loop and 2-loop beta functions for
      the general scalar-Yukawa model (Machacek-Vaughn / Jack-Osborn), cross-checked
      against GNY and NJLY (arXiv:1607.05316), plus exact 2-loop lifting and
-     4-eps non-existence for the N_y = 1 diagnostic model.
+     4-eps x-axis (lambda_x = 0, g > 0) non-existence for the N_y = 1 diagnostic model.
   3. Complete Diophantine classification of all integer (N_W, N_y) in N^2
-     admitting a 1-loop flat-direction fixed point in the O(N_y)-generalized
-     model, exact 2-loop lifting of the unique integer solution (N_W, N_y) = (1, 4),
+     admitting a 1-loop x-axis flat-direction fixed point (lambda_x = 0, g > 0)
+     in the O(N_y)-generalized model (plus explicit verification of the mixed-ray
+     witness (N_W, N_y) = (16, 2), (lx, g, ly, H) = eps*(1, -1, 1, 1)/22),
+     exact 2-loop lifting of the unique x-axis integer solution (N_W, N_y) = (1, 4),
      outward-rounded flint.arb enclosures for c_2, N_W^(pole), and N_W^(0),
-     symbolic N_W -> infinity asymptotics, and real ABC uniqueness (arXiv:2406.02679).
+     symbolic N_W -> infinity asymptotics, and real ABC coordinate-axis uniqueness
+     (arXiv:2406.02679) plus the formal-continuation diagonal flat branch (N_psi = 1/16).
   4. All-orders purely scalar perturbative decoupling theorem in d = 4 - eps:
      exhaustive combinatorial diagram-order verification plus explicit N = 3
      2-loop tensor checks.
   5. General 1-loop gauge-Yukawa-scalar supertrace identity, purely bosonic
      gauge-scalar 1-loop decoupling theorem (with explicit U(1), SU(2)xU(1)_Y,
-     and generic compact-group checks), and Litim-Sannino d = 4 UV fixed-point
-     stability (arXiv:1406.2337).
-  6. Exact finite-N O(N) x O(N) biconical fixed-point lifting formulas
-     and normalization audit vs arXiv:2406.19441 section 3.5.
+     and generic compact-group checks), and numerical verification check of the
+     Litim-Sannino / Litim-Mojaza-Sannino d = 4 UV fixed-point stability result
+     (arXiv:1406.2337; arXiv:1501.03061 Sec. 3.2).
+  6. Exact finite-N O(N) x O(N) biconical fixed-point lifting formulas,
+     cross-checked against Osborn-Stergiou (arXiv:1707.06165v7 Eq. (5.100) with n=2
+     and Sec. 5.2.2 positivity), plus normalization audit vs arXiv:2406.19441 Sec. 3.5.
 """
 
 from __future__ import annotations
@@ -554,7 +559,7 @@ def _eval_c2_arb(NW_val: arb) -> Tuple[arb, arb, arb, arb, arb, arb]:
 
 
 def verify_diophantine_and_2loop(betas: Dict[str, sp.Expr]) -> Dict[str, object]:
-    """Section 3: Diophantine classification of (N_W, N_y), (1,4) 2-loop lifting, asymptotics, real ABC."""
+    """Section 3: Diophantine x-axis classification of (N_W, N_y), mixed-ray witness, (1,4) 2-loop lifting, asymptotics, real ABC."""
     NW, Ny, t, s, X, r, delta = sp.symbols("NW Ny t s X r delta", positive=True)
     H = sp.Integer(1) / (NW + 6)
     g = sp.sqrt(NW) / t * H
@@ -645,6 +650,24 @@ def verify_diophantine_and_2loop(betas: Dict[str, sp.Expr]) -> Dict[str, object]
     # Remap symbol names from betas dict cleanly by name.
     sym_map = {str(sy): sy for expr in betas.values() for sy in expr.free_symbols}
     sN, sNy, slx, sg, sly, sh = sym_map["N"], sym_map["Ny"], sym_map["lx"], sym_map["g"], sym_map["ly"], sym_map["h"]
+
+    # Mixed-ray witness outside the x-axis ansatz (lx = 0, g > 0):
+    # (N_W, N_y) = (16, 2), (lx, g, ly, H) = eps*(1, -1, 1, 1)/22.
+    mix_subs = {
+        sN: 16,
+        sNy: 2,
+        slx: eps_s / 22,
+        sg: -eps_s / 22,
+        sly: eps_s / 22,
+        sh: sp.sqrt(eps_s / 22),
+    }
+    assert sp.simplify((-eps_s * slx + betas["lx1"]).subs(mix_subs)) == 0
+    assert sp.simplify((-eps_s * sg + betas["g1"]).subs(mix_subs)) == 0
+    assert sp.simplify((-eps_s * sly + betas["ly1"]).subs(mix_subs)) == 0
+    assert sp.simplify((-eps_s * sh / 2 + betas["h1"]).subs(mix_subs)) == 0
+    x_f, ysq_f = sp.symbols("x_f ysq_f", real=True)
+    V_mix = sp.expand((slx / 4 * x_f ** 4 + sg / 2 * x_f ** 2 * ysq_f + sly / 4 * ysq_f ** 2).subs(mix_subs))
+    assert sp.expand(V_mix - eps_s * (x_f ** 2 - ysq_f) ** 2 / 88) == 0
 
     def prep(expr: sp.Expr, extra_h: bool = False) -> sp.Expr:
         e = expr.subs({sN: 1, sNy: 4, slx: lx_s, sg: g_s, sly: ly_s, sh: h_s})
@@ -786,7 +809,7 @@ def verify_diophantine_and_2loop(betas: Dict[str, sp.Expr]) -> Dict[str, object]
     assert abs(float(abs(sol_big[2, 0] / ly_big + arb(3) / 2).upper())) < 1e-4
     assert abs(float(abs(arb(100000) * c2_big - c2_asymp).upper())) < 1e-4
 
-    # Real ABC uniqueness (arXiv:2406.02679): general N_psi > 0.
+    # Real ABC coordinate-axis uniqueness (arXiv:2406.02679): general N_psi > 0 with lx = 0, g_q > 0.
     s_p = sp.symbols("s_p", positive=True)
     y2_abc = sp.Rational(1, 2) / (s_p ** 2 + 1)
     gq_abc = s_p / 2 * y2_abc
@@ -796,10 +819,35 @@ def verify_diophantine_and_2loop(betas: Dict[str, sp.Expr]) -> Dict[str, object]
     assert y2_abc.subs(s_p, sp.Rational(1, 2)) == sp.Rational(2, 5)
     assert gq_abc.subs(s_p, sp.Rational(1, 2)) == sp.Rational(1, 10)
 
+    # Real ABC diagonal flat branch (lx > 0, g_q = -lx/2) in formal continuation N_psi > 0.
+    lx_d, gq_d, y2_d, Np_d = sp.symbols("lx_d gq_d y2_d Np_d")
+    by_abc_full = -eps_s * y2_d + 2 * (Np_d + 1) * y2_d ** 2
+    blx_abc_full = -eps_s * lx_d + (18 * lx_d ** 2 + 4 * gq_d ** 2 + 4 * Np_d * y2_d * lx_d - Np_d * y2_d ** 2)
+    bgq_abc_full = -eps_s * gq_d + (12 * lx_d * gq_d + 10 * gq_d ** 2 + 4 * Np_d * y2_d * gq_d - Np_d * y2_d ** 2)
+    diag_gen = {Np_d: s_p ** 2, gq_d: -lx_d / 2, y2_d: eps_s / (2 * (s_p ** 2 + 1))}
+    diff_diag = sp.factor((blx_abc_full - bgq_abc_full).subs(diag_gen))
+    assert sp.simplify(diff_diag - 3 * lx_d * (15 * lx_d * (s_p ** 2 + 1) + (s_p ** 2 - 1) * eps_s) / (2 * (s_p ** 2 + 1))) == 0
+    assert sp.simplify(blx_abc_full.subs(diag_gen).subs(lx_d, 0) + s_p ** 2 * eps_s ** 2 / (4 * (s_p ** 2 + 1) ** 2)) == 0
+    lx_diag_sol = (1 - s_p ** 2) * eps_s / (15 * (s_p ** 2 + 1))
+    rem_diag = sp.factor(blx_abc_full.subs(diag_gen).subs(lx_d, lx_diag_sol))
+    assert sp.simplify(rem_diag - (s_p - 4) * (s_p + 4) * (4 * s_p - 1) * (4 * s_p + 1) * eps_s ** 2 / (900 * (s_p ** 2 + 1) ** 2)) == 0
+    assert sp.simplify(lx_diag_sol.subs(s_p, 4) + eps_s / 17) == 0  # unbounded (lx < 0)
+    # Formal-continuation diagonal flat branch witness: N_psi = 1/16, (lx, g_q, y^2) = eps*(1/17, -1/34, 8/17).
+    diag_witness = {Np_d: sp.Rational(1, 16), lx_d: eps_s / 17, gq_d: -eps_s / 34, y2_d: 8 * eps_s / 17}
+    assert sp.simplify(by_abc_full.subs(diag_witness)) == 0
+    assert sp.simplify(blx_abc_full.subs(diag_witness)) == 0
+    assert sp.simplify(bgq_abc_full.subs(diag_witness)) == 0
+    a_f, b_f, c_f = sp.symbols("a_f b_f c_f", real=True)
+    V_abc_w = (lx_d / 4 * (a_f ** 4 + b_f ** 4 + c_f ** 4) + gq_d / 2 * (a_f ** 2 * b_f ** 2 + b_f ** 2 * c_f ** 2 + c_f ** 2 * a_f ** 2)).subs(diag_witness)
+    V_abc_sos = eps_s * ((a_f ** 2 - b_f ** 2) ** 2 + (b_f ** 2 - c_f ** 2) ** 2 + (c_f ** 2 - a_f ** 2) ** 2) / 136
+    assert sp.expand(V_abc_w - V_abc_sos) == 0
+    assert sp.simplify(V_abc_w.subs({b_f: a_f, c_f: a_f})) == 0
+
     return {
         "divisor_candidates_checked": div_checked,
         "square_triples_checked": checked,
         "unique_integer_solution": hits[0],
+        "mixed_ray_witness": [16, 2],
         "detJ_14": "16/343",
         "sol2_14": [str(v) for v in sol2_14],
         "c2_14_bounds": list(arb_bounds(c2_1_exact, 15)),
@@ -807,6 +855,7 @@ def verify_diophantine_and_2loop(betas: Dict[str, sp.Expr]) -> Dict[str, object]
         "NW_zero_bounds": list(arb_bounds(nw_zero, 15)),
         "c2_asymp_coeff_bounds": list(arb_bounds(c2_asymp, 15)),
         "real_abc_unique_Npsi": "1/4",
+        "real_abc_diag_Npsi": "1/16",
     }
 
 
@@ -984,7 +1033,8 @@ def verify_gauge_scalar_and_litim_sannino() -> Dict[str, object]:
     assert -2 * H_weyl_term([Y_top], (0, 0, 0, 0)) == -36 * yt ** 4
     assert gamma_weyl_term([Y_top], [], [], 0, 0) == 3 * yt ** 2
 
-    # 2. Litim-Sannino (arXiv:1406.2337) exact d = 4 UV fixed-point stability check.
+    # 2. Litim-Sannino (arXiv:1406.2337) d = 4 UV fixed-point stability check
+    # (independent algebraic/ball-arithmetic check of arXiv:1501.03061, Sec. 3.2, Eq. (3.4) & Table II).
     s23 = arb(23).sqrt()
     ah1 = (s23 - 1) / 19
     av1 = -(2 * s23 - (20 + 6 * s23).sqrt()) / 19
@@ -1016,7 +1066,7 @@ def verify_gauge_scalar_and_litim_sannino() -> Dict[str, object]:
 
 
 def verify_ON_x_ON() -> Dict[str, object]:
-    """Section 6: Exact finite-N O(N) x O(N) biconical fixed point (arXiv:2406.19441, Sec. 3.5)."""
+    """Section 6: Exact finite-N O(N) x O(N) biconical fixed point (OS arXiv:1707.06165v7 Eq. (5.100), n=2, Sec. 5.2.2; audit vs arXiv:2406.19441 Sec. 3.5)."""
     N, l, g = sp.symbols("N l g", positive=True)
     # Check 1-loop tensor derivation at N = 2 and N = 3.
     perms4 = list(permutations(range(4)))
@@ -1062,6 +1112,22 @@ def verify_ON_x_ON() -> Dict[str, object]:
     assert sp.simplify(l_star + g_star - 1 / (N ** 2 + 8)) == 0
     assert sp.simplify(l_star ** 2 - g_star ** 2 - (N - 2) / (2 * (N ** 2 + 8) ** 2)) == 0
 
+    # Cross-check exact equivalence to Osborn-Stergiou arXiv:1707.06165v7 Eq. (5.100) (n=2, m=N, total fields 2N)
+    # and the positivity condition in Section 5.2.2: 3*n*(N_tot+2)*lam_{*-} > 2*(n-1)*g_{*-}.
+    n_os = 2
+    N_tot = n_os * N
+    lam_os = 6 * (N_tot - N) / ((N_tot + 2) * ((N + 8) * N_tot - 16 * (N - 1)))
+    g_os = 3 * (N_tot - 4) / ((N + 8) * N_tot - 16 * (N - 1))
+    assert sp.simplify(lam_os - 3 * N / (2 * (N + 1) * (N ** 2 + 8))) == 0
+    assert sp.simplify(g_os - 3 * (N - 2) / (N ** 2 + 8)) == 0
+    ell_from_os = sp.simplify(lam_os / 2 + N * g_os / (12 * (N + 1)))
+    g_from_os = sp.simplify(lam_os / 2 - (N + 2) * g_os / (12 * (N + 1)))
+    assert sp.simplify(ell_from_os - l_star) == 0
+    assert sp.simplify(g_from_os - g_star) == 0
+    os_pos_gap = sp.simplify(3 * n_os * (N_tot + 2) * lam_os - 2 * (n_os - 1) * g_os)
+    assert sp.simplify(os_pos_gap - 12 * (N + 1) * (l_star + g_star)) == 0
+    assert sp.simplify(os_pos_gap - 12 * (N + 1) / (N ** 2 + 8)) == 0
+
     # Check normalization of arXiv:2406.19441 Sec. 3.5:
     # V = l11/(8N)(phi1^2)^2 + l22/(8N)(phi2^2)^2 + l12/(4N) phi1^2 phi2^2 => l11 = 2*N*l, l12 = 2*N*g.
     l11 = 2 * N * l_star
@@ -1082,6 +1148,7 @@ def verify_ON_x_ON() -> Dict[str, object]:
     assert sp.simplify(evs[0] / evs[1] - 3 / (N - 1)) == 0
 
     return {
+        "os_eq_5_100_n2_verified": True,
         "l11_star_large_N_over_16pi2eps": "1/2",
         "lambda_prime_over_lambda": 4,
         "polar_ratio": "3/(N - 2)",
@@ -1099,13 +1166,13 @@ def run_tamper_tests() -> Dict[str, bool]:
     c2_exact = arb(229) / 4704 - arb(2).log() / 196
     results["tamper_c2_bound_caught"] = not (c2_exact >= arb("0.045145507582178"))
 
-    # Tamper 2: Perturb unique Diophantine solution N_y = 4 -> 5.
+    # Tamper 2: Perturb unique x-axis Diophantine solution N_y = 4 -> 5.
     val_5 = 1 ** 2 * 5 ** 3 * (5 - 4) + 2 * 1 * 5 * (12 * 25 - 17 * 5 - 4) - 12 * (9 * 25 - 28 * 5 + 22)
     # Wait: for NW=1, Ny=5, sqrt(NW*Ny) is irrational! Check Or != 0:
     or_5 = 1 * 5 + 2 * 1 - 6 * 5 - 84
     results["tamper_diophantine_caught"] = (or_5 != 0) and (val_5 != 0)
 
-    # Tamper 3: Perturb real ABC N_psi from 1/4 to 1/2 (1 4d Majorana).
+    # Tamper 3: Perturb real ABC coordinate-axis N_psi from 1/4 to 1/2 (1 4d Majorana).
     s_half = sp.sqrt(sp.Rational(1, 2))
     b_gq_half = float((s_half * (s_half + 2) * (2 * s_half - 1) / (8 * (sp.Rational(1, 2) + 1) ** 2)).evalf())
     results["tamper_real_abc_caught"] = b_gq_half > 0.0
@@ -1140,26 +1207,27 @@ def main() -> None:
     print(f"       N_y=1 P1_min bounds={s2['ny1_P1_min_bounds']} at s_min bounds={s2['ny1_s_min_bounds']}")
 
     s3 = verify_diophantine_and_2loop(s2["betas"])
-    print("[PASS] Section 3 (O(N_y) Diophantine classification + (1,4) 2-loop lifting + real ABC):")
-    print(f"       divisors_checked={s3['divisor_candidates_checked']}, square_triples_checked={s3['square_triples_checked']}, unique_solution={s3['unique_integer_solution']}")
+    print("[PASS] Section 3 (O(N_y) x-axis Diophantine classification + mixed-ray witness + (1,4) 2-loop lifting + real ABC):")
+    print(f"       divisors_checked={s3['divisor_candidates_checked']}, square_triples_checked={s3['square_triples_checked']}, unique_x_axis_solution={s3['unique_integer_solution']}")
+    print(f"       mixed_ray_witness=(N_W,N_y)={tuple(s3['mixed_ray_witness'])} at eps*(1,-1,1,1)/22 verified=True")
     print(f"       (1,4) detJ={s3['detJ_14']}, shifts={s3['sol2_14']}, c2 bounds={s3['c2_14_bounds']}")
     print(f"       N_W^(pole) bounds={s3['NW_pole_bounds']}, N_W^(0) bounds={s3['NW_zero_bounds']}")
     print(f"       lim N_W*c2(N_W) bounds={s3['c2_asymp_coeff_bounds']}")
-    print(f"       real ABC unique N_psi={s3['real_abc_unique_Npsi']}")
+    print(f"       real ABC coordinate-axis unique N_psi={s3['real_abc_unique_Npsi']}, formal diagonal flat branch N_psi={s3['real_abc_diag_Npsi']}")
 
     s4 = verify_all_orders_scalar_theorem()
     print("[PASS] Section 4 (All-orders purely scalar decoupling theorem):")
     print(f"       diagram_tuples_checked={s4['diagram_tuples_checked']}, n3_tensor_cases={s4['n3_tensor_cases_verified']}")
 
     s5 = verify_gauge_scalar_and_litim_sannino()
-    print("[PASS] Section 5 (Gauge-scalar 1-loop decoupling + Litim-Sannino d=4 UV CFT):")
+    print("[PASS] Section 5 (Gauge-scalar 1-loop decoupling + Litim-Sannino check of arXiv:1501.03061 Sec. 3.2):")
     print(f"       QED/SM/singlet/Weyl checks={s5['qed_sm_gauge_box_verified']}/{s5['generic_singlet_vanishing_verified']}/{s5['weyl_yukawa_verified']}")
     print(f"       LS ah1/eps={s5['ls_ah1_over_eps_bounds']}, av1/eps={s5['ls_av1_over_eps_bounds']}")
     print(f"       LS (ah1+av1)/eps={s5['ls_sum_over_eps_bounds']}, ratio={s5['ls_ratio_bounds']}")
 
     s6 = verify_ON_x_ON()
-    print("[PASS] Section 6 (Exact finite-N O(N)xO(N) biconical fixed point):")
-    print(f"       l11_large_N/(16pi^2 eps)={s6['l11_star_large_N_over_16pi2eps']}, lambda'/lambda={s6['lambda_prime_over_lambda']}")
+    print("[PASS] Section 6 (Exact finite-N O(N)xO(N) biconical lifting; OS Eq. (5.100) n=2 check):")
+    print(f"       os_eq_5_100_n2_verified={s6['os_eq_5_100_n2_verified']}, l11_large_N/(16pi^2 eps)={s6['l11_star_large_N_over_16pi2eps']}, lambda'/lambda={s6['lambda_prime_over_lambda']}")
     print(f"       polar_ratio={s6['polar_ratio']}, cartesian_ratio={s6['cartesian_ratio']}")
 
     tamp = run_tamper_tests()
@@ -1174,6 +1242,9 @@ def main() -> None:
         "on_locus_res_bounds": s1["on_locus_res_bounds"],
         "on_locus_abs_ct_bounds": s1["on_locus_abs_ct_bounds"],
         "unique_integer_1loop_flat_fp": list(s3["unique_integer_solution"]),
+        "mixed_ray_witness": s3["mixed_ray_witness"],
+        "real_abc_diag_Npsi": s3["real_abc_diag_Npsi"],
+        "os_eq_5_100_n2_verified": s6["os_eq_5_100_n2_verified"],
         "c2_14_bounds": s3["c2_14_bounds"],
         "NW_pole_bounds": s3["NW_pole_bounds"],
         "NW_zero_bounds": s3["NW_zero_bounds"],
